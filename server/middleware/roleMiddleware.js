@@ -1,0 +1,14 @@
+// Role-based access control middleware
+const authorizeRoles = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Access denied. Only ${allowedRoles.join(" or ")} can perform this action.`,
+      });
+    }
+    next();
+  };
+};
+
+module.exports = { authorizeRoles };
