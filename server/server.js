@@ -1,10 +1,17 @@
+
 require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
-const connectDB = require("./config/db");
-const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
+const connectDB = require("./config/db");
+const {
+  notFound,
+  errorHandler,
+} = require("./middleware/errorMiddleware");
+
+// Import Routes
 const authRoutes = require("./routes/authRoutes");
 const candidateRoutes = require("./routes/candidateRoutes");
 const companyRoutes = require("./routes/companyRoutes");
@@ -19,28 +26,33 @@ const reportRoutes = require("./routes/reportRoutes");
 
 const app = express();
 
-// Connect to MongoDB
-connectDB();
-
-// Core middlewares
+// CORS Configuration
 app.use(
   cors({
     origin: [
       "https://hire-shapre.vercel.app",
-      "http://localhost:5173"
+      "http://localhost:5173",
     ],
     credentials: true,
   })
 );
+
+// Core Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded resumes, avatars, and logos statically
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// Static Files
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"))
+);
 
-// Health check route
+// Health Check
 app.get("/api/health", (req, res) => {
-  res.json({ success: true, message: "HireSphere API is running" });
+  res.status(200).json({
+    success: true,
+    message: "HireSphere API is running",
+  });
 });
 
 // API Routes
@@ -56,12 +68,25 @@ app.use("/api/recruiter", recruiterRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/reports", reportRoutes);
 
-// Error handling middlewares
+// Error Handling Middleware
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`HireSphere server running on port ${PORT}`);
-});
+// Start Server After MongoDB Connection
+const startServer = async () => {
+  try {
+    await connectDB();
 
+    const PORT = process.env.PORT || 5000;
+
+    app.listen(PORT, () => {
+      console.log(`HireSphere server running on port ${PORT}`);
+    });
+
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
